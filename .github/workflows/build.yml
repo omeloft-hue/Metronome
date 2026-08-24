@@ -1,0 +1,48 @@
+name: Build DOMINO METRONOME V5
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build Windows EXE
+        run: >
+          python -m PyInstaller
+          --noconfirm
+          --clean
+          --onefile
+          --windowed
+          --name DOMINO_METRONOME_V5
+          --add-data "sounds;sounds"
+          domino_metronome_v5.py
+
+      - name: Prepare release
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item dist\DOMINO_METRONOME_V5.exe release\
+          Copy-Item songs.json release\
+          Copy-Item setlist.json release\
+          Copy-Item samples.json release\
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DOMINO_METRONOME_V5-Windows
+          path: release\
